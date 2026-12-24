@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>등호(=) 플레이그라운드 — 한글 프로그래밍 언어 실행기</title>
+  <style>
+    :root {
+      --bg: #008080;
+      --panel: #c0c0c0;
+      --panel-2: #d4d0c8;
+      --border-dark: #808080;
+      --border-darker: #404040;
+      --border-light: #ffffff;
+      --text: #000000;
+      --muted: #333333;
+      --navy: #000080;
+      --navy-text: #ffffff;
+      --mono: "GulimChe", "DotumChe", "BatangChe", "Courier New", Courier, monospace;
+      --sans: "Gulim", "Dotum", "MS Sans Serif", "Tahoma", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      background: var(--panel);
+      border-top: 2px solid var(--border-light);
+      border-left: 2px solid var(--border-light);
+      border-right: 2px solid var(--border-darker);
+      border-bottom: 2px solid var(--border-darker);
+    }
+
+    /* Classic 90s Titlebar + Toolbar */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--navy);
+      color: var(--navy-text);
+      border-bottom: 2px solid var(--border-darker);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo {
+      width: 24px;
+      height: 24px;
+      background: var(--panel);
+      color: #000;
+      border-top: 2px solid var(--border-light);
+      border-left: 2px solid var(--border-light);
+      border-right: 2px solid var(--border-darker);
+      border-bottom: 2px solid var(--border-darker);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #dcdcdc;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      font-family: var(--sans);
+      font-size: 12px;
+      color: #000000;
+      background: var(--panel);
+      padding: 4px 10px;
+      cursor: pointer;
+      border-top: 2px solid var(--border-light);
+      border-left: 2px solid var(--border-light);
+      border-right: 2px solid var(--border-darker);
+      border-bottom: 2px solid var(--border-darker);
+    }
+
+    select {
+      background: #ffffff;
+      border-top: 2px solid var(--border-dark);
+      border-left: 2px solid var(--border-dark);
+      border-right: 2px solid var(--border-light);
+      border-bottom: 2px solid var(--border-light);
+      padding: 3px 6px;
+    }
+
+    button:active:not(:disabled) {
+      border-top: 2px solid var(--border-darker);
+      border-left: 2px solid var(--border-darker);
+      border-right: 2px solid var(--border-light);
+      border-bottom: 2px solid var(--border-light);
+      padding: 5px 9px 3px 11px;
+    }
+
+    button.primary {
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+    }
+
+    button.danger {
+      color: #800000;
+      font-weight: 700;
+    }
+
+    button:disabled {
+      color: #707070;
+      cursor: not-allowed;
+    }
+
+    /* Main Split */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--panel);
+      flex: 1;
+      min-height: 0;
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      min-height: 0;
+      overflow: hidden;
+      border-top: 2px solid var(--border-light);
+      border-left: 2px solid var(--border-light);
+      border-right: 2px solid var(--border-darker);
+      border-bottom: 2px solid var(--border-darker);
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border-dark);
+      font-size: 12px;
+      color: var(--text);
+      flex-shrink: 0;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pane-title {
+      font-weight: 700;
+      color: #000000;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid #000;
+      background: #808080;
+      display: inline-block;
+    }
+
+    .status-dot.running { background: #00aa00; }
+    .status-dot.waiting { background: #ffcc00; }
+    .status-dot.error { background: #cc0000; }
+
+    /* Editor */
+    .editor-wrap {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #ffffff;
+      border-top: 2px solid var(--border-dark);
+      border-left: 2px solid var(--border-dark);
+      border-right: 2px solid var(--border-light);
+      border-bottom: 2px solid var(--border-light);
+      margin: 4px;
+    }
+
+    .line-numbers {
+      width: 40px;
+      padding: 8px 6px 8px 0;
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      color: #404040;
+      background: #dfdfdf;
+      border-right: 1px solid #808080;
+      user-select: none;
+      white-space: pre;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    textarea#code {
+      flex: 1;
+      width: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      padding: 8px 10px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 6px;
+      font-size: 11px;
+      color: #000000;
+      background: var(--panel);
+      border-top: 1px solid var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    /* Classic 90s Tabs */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 3px 8px;
+      font-size: 11.5px;
+      background: var(--panel);
+      color: #000000;
+      font-weight: 400;
+      border-top: 2px solid var(--border-light);
+      border-left: 2px solid var(--border-light);
+      border-right: 2px solid var(--border-darker);
+      border-bottom: 1px solid var(--border-darker);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      font-weight: 700;
+      border-bottom: 1px solid #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      margin: 4px;
+      padding: 8px 10px;
+      background: #ffffff;
+      color: #000000;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      border-top: 2px solid var(--border-dark);
+      border-left: 2px solid var(--border-dark);
+      border-right: 2px solid var(--border-light);
+      border-bottom: 2px solid var(--border-light);
+    }
+
+    #tab-output {
+      background: #000000;
+      color: #c0ffc0;
+    }
+
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Console Lines */
+    .log-line {
+      padding: 1px 4px;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .log-out { color: #c0ffc0; }
+    .log-calc { color: #ffff00; }
+    .log-sys { color: #a0a0a0; font-size: 12px; }
+    .log-in { color: #00ffff; }
+    .log-err {
+      color: #ffffff;
+      background: #800000;
+      border: 1px solid #ff8080;
+      padding: 4px 6px;
+      margin: 2px 0;
+    }
+
+    .empty-hint {
+      color: #606060;
+      font-family: var(--sans);
+      font-size: 12px;
+      padding: 10px 4px;
+    }
+
+    #tab-output .empty-hint {
+      color: #909090;
+    }
+
+    /* Inline Input Bar */
+    .input-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      background: var(--panel);
+      border-top: 1px solid var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    .input-bar.show {
+      display: flex;
+    }
+
+    .input-prompt {
+      font-size: 12px;
+      color: #000000;
+      font-weight: 700;
+      white-space: nowrap;
+      max-width: 45%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .input-bar input {
+      flex: 1;
+      min-width: 80px;
+      background: #ffffff;
+      color: #000000;
+      border-top: 2px solid var(--border-dark);
+      border-left: 2px solid var(--border-dark);
+      border-right: 2px solid var(--border-light);
+      border-bottom: 2px solid var(--border-light);
+      padding: 4px 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+      outline: none;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--sans);
+      font-size: 12px;
+      color: #000000;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 5px 7px;
+      border: 1px solid #808080;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--panel);
+      font-weight: 700;
+      color: #000000;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      border: 1px solid #000;
+      background: #e0e0e0;
+      color: #000000;
+    }
+    .badge.num { background: #cfe8ff; }
+    .badge.str { background: #d4f5d4; }
+    .badge.bool { background: #fff3b0; }
+    .badge.list { background: #ffd6d6; }
+
+    .mono { font-family: var(--mono); }
+
+    /* Trace rows */
+    .trace-row {
+      display: grid;
+      grid-template-columns: 44px 100px 1fr;
+      gap: 6px;
+      align-items: start;
+      padding: 4px 6px;
+      border: 1px solid #808080;
+      background: #f4f4f4;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .trace-ln { color: #404040; }
+    .trace-kind {
+      font-weight: 700;
+      color: #000080;
+    }
+    .trace-raw { color: #000000; word-break: break-word; }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .app {
+        height: auto;
+        min-height: 100vh;
+        max-height: none;
+        overflow: visible;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .editor-wrap {
+        min-height: 280px;
+      }
+      .tab-panel {
+        min-height: 240px;
+        max-height: 440px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">=</div>
+        <div>
+          <div class="brand-title">등호(=) 플레이그라운드</div>
+          <div class="brand-sub">맨몸은 글자 · "따옴표"는 변수 · 계산 = 수식</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="presetSelect" aria-label="예제 선택">
+          <option value="cart">예제 1: 장바구니 계산</option>
+          <option value="loop">예제 2: 반복 & 조건문</option>
+          <option value="cafe">예제 3: 카페 키오스크 (입력)</option>
+          <option value="guess">예제 4: 숫자 맞추기 게임</option>
+          <option value="func">예제 5: 함수 & 목록</option>
+        </select>
+        <button id="runBtn" class="primary">▶ 실행</button>
+        <button id="stopBtn" class="danger" disabled>■ 정지</button>
+        <button id="clearBtn">지우기</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Editor Pane -->
+      <section class="pane">
+        <div class="pane-header">
+          <span class="pane-title">코드 편집기</span>
+          <span>단축키: Ctrl / Cmd + Enter 실행</span>
+        </div>
+        <div class="editor-wrap">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <textarea id="code" spellcheck="false" aria-label="등호 코드 입력"></textarea>
+        </div>
+        <div class="editor-footer">
+          <span id="lineCount">0줄</span>
+          <span>변수(타입) "이름" = 값 · = 출력 · 계산 = 식</span>
+        </div>
+      </section>
+
+      <!-- Output / Inspector Pane -->
+      <section class="pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusText">대기 중</span>
+          </div>
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="output">출력 결과</button>
+            <button class="tab-btn" data-tab="vars">변수 상태</button>
+            <button class="tab-btn" data-tab="parse">파싱 구조</button>
+            <button class="tab-btn" data-tab="guide">문법표</button>
+          </div>
+        </div>
+
+        <div id="tab-output" class="tab-panel active">
+          <div class="empty-hint">실행 버튼을 누르면 여기에 결과가 표시돼요.</div>
+        </div>
+
+        <div id="tab-vars" class="tab-panel">
+          <div class="empty-hint">아직 실행된 변수가 없어요.</div>
+        </div>
+
+        <div id="tab-parse" class="tab-panel">
+          <div class="empty-hint">코드를 실행하거나 수정하면 한 줄씩 어떻게 분석(파싱)됐는지 보여줄게요.</div>
+        </div>
+
+        <div id="tab-guide" class="tab-panel">
+          <table>
+            <thead>
+              <tr><th>문법</th><th>예시</th><th>설명</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">변수(타입) "이름" = 값</td>
+                <td class="mono">변수(수) "a" = 10</td>
+                <td>타입: 수, 글, 참거짓, 목록</td>
+              </tr>
+              <tr>
+                <td class="mono">"이름" = 값</td>
+                <td class="mono">"a" = 20</td>
+                <td>기존 변수 수정</td>
+              </tr>
+              <tr>
+                <td class="mono">= 내용</td>
+                <td class="mono">= 안녕 "이름"님</td>
+                <td>맨몸은 글자, "변수"는 치환</td>
+              </tr>
+              <tr>
+                <td class="mono">계산 = 식</td>
+                <td class="mono">계산 = 1 + 1</td>
+                <td>수식 계산 후 결과 출력</td>
+              </tr>
+              <tr>
+                <td class="mono">"이름" = 계산(식)</td>
+                <td class="mono">"합" = 계산("a" + 5)</td>
+                <td>계산 결과를 변수에 저장</td>
+              </tr>
+              <tr>
+                <td class="mono">입력(안내) = "이름"</td>
+                <td class="mono">입력(이름?) = "이름"</td>
+                <td>사용자 입력을 변수에 저장</td>
+              </tr>
+              <tr>
+                <td class="mono">만약 (조건) / 아니면 / 끝</td>
+                <td class="mono">만약 ("a" >= 10)</td>
+                <td>비교·논리(그리고/또는/아님)</td>
+              </tr>
+              <tr>
+                <td class="mono">반복 (횟수) "i" / 끝</td>
+                <td class="mono">반복 (3) "i"</td>
+                <td>횟수 반복 (바로 뒤 = 한 줄이면 끝 생략)</td>
+              </tr>
+              <tr>
+                <td class="mono">반복 ("목록") "항목" / 끝</td>
+                <td class="mono">반복 ("메뉴") "x"</td>
+                <td>목록 순회</td>
+              </tr>
+              <tr>
+                <td class="mono">동안 (조건) / 끝</td>
+                <td class="mono">동안 ("n" > 0)</td>
+                <td>조건이 참인 동안 반복</td>
+              </tr>
+              <tr>
+                <td class="mono">변수(목록) "x" = [a, b]</td>
+                <td class="mono">"x".추가 = c</td>
+                <td>"x"(0), "x".길이, "x".삭제 = 0</td>
+              </tr>
+              <tr>
+                <td class="mono">함수 "f" ("a") / 돌려줌 =</td>
+                <td class="mono">실행 "f" (10)</td>
+                <td>함수 정의와 호출</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <form id="inputBar" class="input-bar">
+          <span class="input-prompt" id="inputPrompt">입력:</span>
+          <input id="inputField" type="text" autocomplete="off" placeholder="값을 입력하고 Enter..." />
+          <button type="submit" class="primary">입력</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // -----------------------------------------
+    // Presets
+    // -----------------------------------------
+    const PRESETS = {
+      cart: `# 등호(=) 기본 예제: 장바구니 계산
+변수(글) "이름" = 민수
+변수(수) "사과" = 3
+변수(수) "가격" = 1500
+변수(수) "총액" = 계산("사과" * "가격")
+
+= "이름"님의 장바구니
+= 식 그대로: "사과" * "가격"
+계산 = "사과" * "가격"
+= 총액: "총액"원
+
+만약 ("총액" >= 4000)
+= 무료배송 대상입니다!
+아니면
+= 배송비 3000원이 추가됩니다.
+끝
+
+반복 (2)
+= 감사합니다!`,
+
+      loop: `# 조건 & 초단축 반복 예제
+# 바로 다음 줄이 = 하나면 '끝'을 생략할 수 있어요.
+반복 (3)
+= 안녕!
+
+= --- 카운트다운 ---
+변수(수) "n" = 3
+동안 ("n" > 0)
+= "n"...
+"n" = 계산("n" - 1)
+끝
+= 출발!
+
+= --- 계산 비교 ---
+= 1 + 1
+계산 = 1 + 1`,
+
+      cafe: `# 카페 키오스크 (입력 기능 테스트)
+변수(목록) "메뉴" = [아메리카노, 라떼, 녹차]
+변수(글) "주문" = 없음
+
+= 어서 오세요! 오늘의 메뉴:
+반복 ("메뉴") "항목"
+= - "항목"
+끝
+
+입력(무엇을 드릴까요?) = "주문"
+
+만약 ("주문" == 아메리카노)
+= "주문" 3,000원입니다.
+아니면 만약 ("주문" == 라떼)
+= "주문" 3,500원입니다.
+아니면 만약 ("주문" == 녹차)
+= "주문" 4,000원입니다.
+아니면
+= 어라, "주문"는 오늘 메뉴에 없어요.
+끝`,
+
+      guess: `# 숫자 맞추기 미니 게임
+변수(수) "정답" = 7
+변수(수) "기회" = 3
+변수(참거짓) "성공" = 거짓
+
+= 1부터 10까지 숫자를 맞춰봐! (기회 3번)
+
+동안 ("기회" > 0 그리고 "성공" == 거짓)
+변수(수) "추측" = 0
+입력(숫자 입력 (남은 기회 "기회"):) = "추측"
+
+만약 ("추측" == "정답")
+= 정답! 천재인데?
+"성공" = 참
+아니면 만약 ("추측" < "정답")
+= 더 큰 수야.
+아니면
+= 더 작은 수야.
+끝
+
+"기회" = 계산("기회" - 1)
+끝
+
+만약 ("성공" == 거짓)
+= 아쉽네, 정답은 "정답"이었어.
+끝`,
+
+      func: `# 함수 & 목록 조작 예제
+함수 "할인계산" ("원가", "비율")
+변수(수) "결과" = 계산("원가" - "원가" * "비율" / 100)
+돌려줌 = "결과"
+끝
+
+변수(수) "최종가" = 실행 "할인계산" (10000, 20)
+= 10,000원의 20% 할인가: "최종가"원
+
+변수(목록) "과일" = [사과, 바나나]
+"과일".추가 = 딸기
+= 현재 목록 길이: "과일".길이
+= 첫 번째 과일: "과일"(0)
+
+"과일".삭제 = 1
+= 삭제 후 목록:
+반복 ("과일") "f"
+= * "f"
+끝`
+    };
+
+    // -----------------------------------------
+    // UI Elements
+    // -----------------------------------------
+    const codeEl = document.getElementById('code');
+    const lineNumbersEl = document.getElementById('lineNumbers');
+    const lineCountEl = document.getElementById('lineCount');
+    const presetSelect = document.getElementById('presetSelect');
+    const runBtn = document.getElementById('runBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const outputEl = document.getElementById('tab-output');
+    const varsEl = document.getElementById('tab-vars');
+    const parseEl = document.getElementById('tab-parse');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const inputBar = document.getElementById('inputBar');
+    const inputPrompt = document.getElementById('inputPrompt');
+    const inputField = document.getElementById('inputField');
+
+    let isRunning = false;
+    let stopRequested = false;
+    let pendingInputResolve = null;
+
+    // -----------------------------------------
+    // Editor helpers
+    // -----------------------------------------
+    function updateLineNumbers() {
+      const lines = codeEl.value.split('\n').length;
+      let html = '';
+      for (let i = 1; i <= lines; i++) {
+        html += i + '\n';
+      }
+      lineNumbersEl.textContent = html;
+      lineCountEl.textContent = `${lines}줄`;
+      renderParsePreview();
+    }
+
+    codeEl.addEventListener('input', updateLineNumbers);
+    codeEl.addEventListener('scroll', () => {
+      lineNumbersEl.scrollTop = codeEl.scrollTop;
+    });
+    codeEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        runProgram();
+      }
+    });
+
+    presetSelect.addEventListener('change', () => {
+      codeEl.value = PRESETS[presetSelect.value];
+      updateLineNumbers();
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    clearBtn.addEventListener('click', () => {
+      outputEl.innerHTML = '<div class="empty-hint">출력을 지웠어요. 실행 버튼을 눌러보세요.</div>';
+    });
+
+    stopBtn.addEventListener('click', () => {
+      stopRequested = true;
+      if (pendingInputResolve) {
+        const res = pendingInputResolve;
+        pendingInputResolve = null;
+        hideInputBar();
+        res(null);
+      }
+    });
+
+    inputBar.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!pendingInputResolve) return;
+      const val = inputField.value;
+      const res = pendingInputResolve;
+      pendingInputResolve = null;
+      hideInputBar();
+      res(val);
+    });
+
+    function showInputBar(promptText) {
+      inputPrompt.textContent = promptText || '입력:';
+      inputField.value = '';
+      inputBar.classList.add('show');
+      setStatus('waiting', '입력 대기 중');
+      setTimeout(() => inputField.focus(), 20);
+    }
+
+    function hideInputBar() {
+      inputBar.classList.remove('show');
+    }
+
+    function setStatus(state, text) {
+      statusDot.className = 'status-dot' + (state ? ' ' + state : '');
+      statusText.textContent = text;
+    }
+
+    function appendLog(text, cls = 'log-out') {
+      const hint = outputEl.querySelector('.empty-hint');
+      if (hint) hint.remove();
+      const div = document.createElement('div');
+      div.className = 'log-line ' + cls;
+      div.textContent = text;
+      outputEl.appendChild(div);
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    // -----------------------------------------
+    // Parser (Line-based AST for 등호(=))
+    // -----------------------------------------
+    function parseLines(source) {
+      const rawLines = source.split('\n');
+      const statements = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        const raw = rawLines[i];
+        const lineNo = i + 1;
+        const trimmed = raw.trim();
+        if (!trimmed || trimmed.startsWith('#')) continue;
+
+        let node = { lineNo, raw: trimmed, kind: 'UNKNOWN' };
+
+        if (trimmed === '끝') {
+          node.kind = 'END';
+        } else if (trimmed === '아니면') {
+          node.kind = 'ELSE';
+        } else if (/^아니면\s*만약\s*\((.+)\)$/.test(trimmed)) {
+          const m = trimmed.match(/^아니면\s*만약\s*\((.+)\)$/);
+          node.kind = 'ELIF';
+          node.cond = m[1].trim();
+        } else if (/^만약\s*\((.+)\)$/.test(trimmed)) {
+          const m = trimmed.match(/^만약\s*\((.+)\)$/);
+          node.kind = 'IF';
+          node.cond = m[1].trim();
+        } else if (/^동안\s*\((.+)\)$/.test(trimmed)) {
+          const m = trimmed.match(/^동안\s*\((.+)\)$/);
+          node.kind = 'WHILE';
+          node.cond = m[1].trim();
+        } else if (/^반복\s*\(([^)]+)\)(?:\s+"([^"]+)")?$/.test(trimmed)) {
+          const m = trimmed.match(/^반복\s*\(([^)]+)\)(?:\s+"([^"]+)")?$/);
+          node.kind = 'REPEAT';
+          node.target = m[1].trim();
+          node.iterVar = m[2] || null;
+        } else if (/^함수\s+"([^"]+)"\s*\(([^)]*)\)$/.test(trimmed)) {
+          const m = trimmed.match(/^함수\s+"([^"]+)"\s*\(([^)]*)\)$/);
+          node.kind = 'FUNC';
+          node.name = m[1];
+          node.params = m[2].trim()
+            ? m[2].split(',').map(p => p.trim().replace(/^"|"$/g, '')).filter(Boolean)
+            : [];
+        } else if (/^돌려줌\s*=\s*(.*)$/.test(trimmed)) {
+          const m = trimmed.match(/^돌려줌\s*=\s*(.*)$/);
+          node.kind = 'RETURN';
+          node.expr = m[1].trim();
+        } else if (/^계산\s*=\s*(.+)$/.test(trimmed)) {
+          const m = trimmed.match(/^계산\s*=\s*(.+)$/);
+          node.kind = 'CALC_OUT';
+          node.expr = m[1].trim();
+        } else if (/^변수\s*\(([^)]+)\)\s+"([^"]+)"\s*=\s*(.*)$/.test(trimmed)) {
+          const m = trimmed.match(/^변수\s*\(([^)]+)\)\s+"([^"]+)"\s*=\s*(.*)$/);
+          node.kind = 'VAR_DECL';
+          node.varType = m[1].trim();
+          node.name = m[2];
+          node.valueRaw = m[3].trim();
+        } else if (/^입력\s*\(([^)]*)\)\s*=\s*"([^"]+)"$/.test(trimmed)) {
+          const m = trimmed.match(/^입력\s*\(([^)]*)\)\s*=\s*"([^"]+)"$/);
+          node.kind = 'INPUT';
+          node.prompt = m[1].trim();
+          node.name = m[2];
+        } else if (/^입력\s*=\s*"([^"]+)"$/.test(trimmed)) {
+          const m = trimmed.match(/^입력\s*=\s*"([^"]+)"$/);
+          node.kind = 'INPUT';
+          node.prompt = '';
+          node.name = m[1];
+        } else if (/^"([^"]+)"\.추가\s*=\s*(.*)$/.test(trimmed)) {
+          const m = trimmed.match(/^"([^"]+)"\.추가\s*=\s*(.*)$/);
+          node.kind = 'LIST_PUSH';
+          node.name = m[1];
+          node.valueRaw = m[2].trim();
+        } else if (/^"([^"]+)"\.삭제\s*=\s*(.*)$/.test(trimmed)) {
+          const m = trimmed.match(/^"([^"]+)"\.삭제\s*=\s*(.*)$/);
+          node.kind = 'LIST_DEL';
+          node.name = m[1];
+          node.indexRaw = m[2].trim();
+        } else if (/^"([^"]+)"\s*=\s*(.*)$/.test(trimmed)) {
+          const m = trimmed.match(/^"([^"]+)"\s*=\s*(.*)$/);
+          node.kind = 'ASSIGN';
+          node.name = m[1];
+          node.valueRaw = m[2].trim();
+        } else if (/^실행\s+"([^"]+)"\s*\(([^)]*)\)$/.test(trimmed)) {
+          const m = trimmed.match(/^실행\s+"([^"]+)"\s*\(([^)]*)\)$/);
+          node.kind = 'CALL';
+          node.name = m[1];
+          node.argsRaw = m[2].trim();
+        } else if (trimmed.startsWith('=')) {
+          node.kind = 'OUT';
+          node.text = trimmed.slice(1).replace(/^\s/, '');
+        }
+
+        statements.push(node);
+      }
+      return statements;
+    }
+
+    function renderParsePreview() {
+      const stmts = parseLines(codeEl.value);
+      if (!stmts.length) {
+        parseEl.innerHTML = '<div class="empty-hint">분석할 코드가 없어요.</div>';
+        return;
+      }
+      const labelMap = {
+        VAR_DECL: '변수 선언',
+        ASSIGN: '변수 수정',
+        OUT: '= 출력',
+        CALC_OUT: '계산 출력',
+        INPUT: '사용자 입력',
+        IF: '만약 (시작)',
+        ELIF: '아니면 만약',
+        ELSE: '아니면',
+        WHILE: '동안 (시작)',
+        REPEAT: '반복 (시작)',
+        FUNC: '함수 정의',
+        RETURN: '돌려줌',
+        CALL: '함수 실행',
+        LIST_PUSH: '목록 추가',
+        LIST_DEL: '목록 삭제',
+        END: '블록 끝',
+        UNKNOWN: '해석 불가'
+      };
+      let html = '';
+      for (const s of stmts) {
+        html += `<div class="trace-row">
+          <div class="trace-ln">${s.lineNo}줄</div>
+          <div class="trace-kind">${labelMap[s.kind] || s.kind}</div>
+          <div class="trace-raw">${escapeHtml(s.raw)}</div>
+        </div>`;
+      }
+      parseEl.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // -----------------------------------------
+    // Evaluator & Runtime
+    // -----------------------------------------
+    function renderVars(env) {
+      const keys = Object.keys(env);
+      if (!keys.length) {
+        varsEl.innerHTML = '<div class="empty-hint">선언된 변수가 없어요.</div>';
+        return;
+      }
+      let html = '<table><thead><tr><th>변수명</th><th>타입</th><th>값</th></tr></thead><tbody>';
+      for (const k of keys) {
+        const entry = env[k];
+        let badgeCls = 'str';
+        if (entry.type === '수') badgeCls = 'num';
+        else if (entry.type === '참거짓') badgeCls = 'bool';
+        else if (entry.type === '목록') badgeCls = 'list';
+        const valStr = formatValue(entry.value);
+        html += `<tr>
+          <td class="mono">"${escapeHtml(k)}"</td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(entry.type)}</span></td>
+          <td class="mono">${escapeHtml(valStr)}</td>
+        </tr>`;
+      }
+      html += '</tbody></table>';
+      varsEl.innerHTML = html;
+    }
+
+    function formatValue(val) {
+      if (typeof val === 'boolean') return val ? '참' : '거짓';
+      if (Array.isArray(val)) return '[' + val.map(formatValue).join(', ') + ']';
+      if (val === null || val === undefined) return '없음';
+      return String(val);
+    }
+
+    function lookupVar(env, name, lineNo) {
+      if (!(name in env)) {
+        throw new Error(`${lineNo}번째 줄: "${name}" 변수를 아직 안 만들었어요. 먼저 변수(...) "${name}" = ... 로 선언해 주세요.`);
+      }
+      return env[name].value;
+    }
+
+    // Interpolate "var", "list"(idx), "list".길이 inside bare text
+    function interpolateText(raw, env, lineNo) {
+      let result = '';
+      let i = 0;
+      while (i < raw.length) {
+        const ch = raw[i];
+        if (ch === '\\' && raw[i + 1] === '"') {
+          result += '"';
+          i += 2;
+          continue;
+        }
+        if (ch === '"') {
+          const end = raw.indexOf('"', i + 1);
+          if (end === -1) {
+            result += ch;
+            i++;
+            continue;
+          }
+          const name = raw.slice(i + 1, end);
+          const rest = raw.slice(end + 1);
+
+          // Check "list".길이
+          const lenMatch = rest.match(/^\.길이\b/);
+          if (lenMatch) {
+            const arr = lookupVar(env, name, lineNo);
+            if (!Array.isArray(arr)) throw new Error(`${lineNo}번째 줄: "${name}"은 목록이 아니라서 .길이를 쓸 수 없어요.`);
+            result += String(arr.length);
+            i = end + 1 + lenMatch[0].length;
+            continue;
+          }
+
+          // Check "list"(idx)
+          const idxMatch = rest.match(/^\(([^)]+)\)/);
+          if (idxMatch) {
+            const arr = lookupVar(env, name, lineNo);
+            if (!Array.isArray(arr)) throw new Error(`${lineNo}번째 줄: "${name}"은 목록이 아니에요.`);
+            const idx = Number(evalExpr(idxMatch[1], env, lineNo));
+            if (isNaN(idx) || idx < 0 || idx >= arr.length) {
+              throw new Error(`${lineNo}번째 줄: "${name}"의 ${idx}번 칸은 범위를 벗어났어요.`);
+            }
+            result += formatValue(arr[idx]);
+            i = end + 1 + idxMatch[0].length;
+            continue;
+          }
+
+          result += formatValue(lookupVar(env, name, lineNo));
+          i = end + 1;
+          continue;
+        }
+        result += ch;
+        i++;
+      }
+      return result;
+    }
+
+    // Safe expression evaluator for 계산 & 만약 조건
+    function evalExpr(expr, env, lineNo) {
+      let s = expr.trim();
+      if (!s) return 0;
+
+      // Replace "list".길이
+      s = s.replace(/"([^"]+)"\.길이/g, (_, name) => {
+        const arr = lookupVar(env, name, lineNo);
+        if (!Array.isArray(arr)) throw new Error(`${lineNo}번째 줄: "${name}"은 목록이 아니에요.`);
+        return String(arr.length);
+      });
+
+      // Replace "list"(idx)
+      s = s.replace(/"([^"]+)"\(([^)]+)\)/g, (_, name, idxExpr) => {
+        const arr = lookupVar(env, name, lineNo);
+        if (!Array.isArray(arr)) throw new Error(`${lineNo}번째 줄: "${name}"은 목록이 아니에요.`);
+        const idx = Number(evalExpr(idxExpr, env, lineNo));
+        return JSON.stringify(arr[idx]);
+      });
+
+      // Replace Korean boolean literals & logical operators outside quotes
+      const tokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const c = s[i];
+        if (c === '"') {
+          const end = s.indexOf('"', i + 1);
+          if (end === -1) throw new Error(`${lineNo}번째 줄: 닫히지 않은 따옴표(")가 있어요.`);
+          const vName = s.slice(i + 1, end);
+          const v = lookupVar(env, vName, lineNo);
+          tokens.push(JSON.stringify(v));
+          i = end + 1;
+          continue;
+        }
+        if (/\s/.test(c)) {
+          tokens.push(c);
+          i++;
+          continue;
+        }
+        if ('()+-*/%<>!='.includes(c) || c === '&' || c === '|') {
+          let op = c;
+          if ((c === '=' || c === '!' || c === '<' || c === '>') && s[i + 1] === '=') {
+            op += '=';
+            i++;
+          } else if (c === '&' && s[i + 1] === '&') {
+            op = '&&';
+            i++;
+          } else if (c === '|' && s[i + 1] === '|') {
+            op = '||';
+            i++;
+          }
+          tokens.push(op);
+          i++;
+          continue;
+        }
+        // Read word or number
+        let j = i;
+        while (j < s.length && !/[\s"()+\-*/%<>!=&|]/.test(s[j])) j++;
+        const word = s.slice(i, j);
+        i = j;
+        if (word === '참') tokens.push('true');
+        else if (word === '거짓') tokens.push('false');
+        else if (word === '그리고') tokens.push('&&');
+        else if (word === '또는') tokens.push('||');
+        else if (word === '아님') tokens.push('!');
+        else if (/^-?\d+(\.\d+)?$/.test(word)) tokens.push(word);
+        else {
+          // Bare string literal inside condition (e.g. "주문" == 아메리카노)
+          tokens.push(JSON.stringify(word));
+        }
+      }
+
+      const jsExpr = tokens.join(' ');
+      try {
+        return Function('"use strict"; return (' + jsExpr + ');')();
+      } catch (e) {
+        throw new Error(`${lineNo}번째 줄: 식 '${expr}'을 계산할 수 없어요.`);
+      }
+    }
+
+    function splitArgs(raw) {
+      if (!raw) return [];
+      const args = [];
+      let cur = '';
+      let inQuote = false;
+      for (let i = 0; i < raw.length; i++) {
+        const c = raw[i];
+        if (c === '"') inQuote = !inQuote;
+        if (c === ',' && !inQuote) {
+          args.push(cur.trim());
+          cur = '';
+        } else {
+          cur += c;
+        }
+      }
+      if (cur.trim()) args.push(cur.trim());
+      return args;
+    }
+
+    async function evalValue(raw, typeHint, env, funcs, lineNo) {
+      const t = raw.trim();
+
+      // 계산(...)
+      const calcMatch = t.match(/^계산\s*\((.+)\)$/);
+      if (calcMatch) {
+        return evalExpr(calcMatch[1], env, lineNo);
+      }
+
+      // 실행 "함수" (...)
+      const callMatch = t.match(/^실행\s+"([^"]+)"\s*\(([^)]*)\)$/);
+      if (callMatch) {
+        const fnName = callMatch[1];
+        const argRaws = splitArgs(callMatch[2]);
+        const args = [];
+        for (const ar of argRaws) {
+          args.push(await evalValue(ar, null, env, funcs, lineNo));
+        }
+        return await callFunction(fnName, args, funcs, env, lineNo);
+      }
+
+      // 리스트 [a, b, c]
+      if (t.startsWith('[') && t.endsWith(']')) {
+        const inner = t.slice(1, -1).trim();
+        if (!inner) return [];
+        const items = splitArgs(inner);
+        const arr = [];
+        for (const item of items) {
+          arr.push(await evalValue(item, null, env, funcs, lineNo));
+        }
+        return arr;
+      }
+
+      // Boolean
+      if (t === '참') return true;
+      if (t === '거짓') return false;
+
+      // Exact variable reference "name"
+      const varMatch = t.match(/^"([^"]+)"$/);
+      if (varMatch) {
+        return lookupVar(env, varMatch[1], lineNo);
+      }
+
+      // Number
+      if (/^-?\d+(\.\d+)?$/.test(t) && typeHint !== '글') {
+        return Number(t);
+      }
+
+      // Bare text (with possible "var" interpolation)
+      const txt = interpolateText(t, env, lineNo);
+      if (typeHint === '수') {
+        const num = Number(txt);
+        if (isNaN(num)) throw new Error(`${lineNo}번째 줄: '${txt}'는 숫자가 아니에요.`);
+        return num;
+      }
+      if (typeHint === '참거짓') {
+        if (txt === '참' || txt === 'true') return true;
+        if (txt === '거짓' || txt === 'false') return false;
+        throw new Error(`${lineNo}번째 줄: '${txt}'는 참 또는 거짓이어야 해요.`);
+      }
+      return txt;
+    }
+
+    // Build nested block tree from flat statement list
+    function buildBlock(stmts, startIdx, stopOnElse) {
+      const body = [];
+      let i = startIdx;
+      while (i < stmts.length) {
+        const s = stmts[i];
+        if (s.kind === 'END') {
+          return { body, nextIdx: i + 1, endedBy: 'END' };
+        }
+        if (stopOnElse && (s.kind === 'ELSE' || s.kind === 'ELIF')) {
+          return { body, nextIdx: i, endedBy: s.kind };
+        }
+        if (s.kind === 'IF') {
+          const branches = [];
+          let curCond = s.cond;
+          let curLine = s.lineNo;
+          let cursor = i + 1;
+
+          // Support shorthand single-line '=' without '끝'
+          while (true) {
+            if (cursor < stmts.length && stmts[cursor].kind === 'OUT' && isShorthandBlock(stmts, cursor)) {
+              branches.push({ cond: curCond, lineNo: curLine, body: [stmts[cursor]] });
+              cursor++;
+              if (cursor < stmts.length && stmts[cursor].kind === 'ELIF') {
+                curCond = stmts[cursor].cond;
+                curLine = stmts[cursor].lineNo;
+                cursor++;
+                continue;
+              }
+              if (cursor < stmts.length && stmts[cursor].kind === 'ELSE') {
+                curCond = null;
+                curLine = stmts[cursor].lineNo;
+                cursor++;
+                continue;
+              }
+              break;
+            }
+            const res = buildBlock(stmts, cursor, true);
+            branches.push({ cond: curCond, lineNo: curLine, body: res.body });
+            cursor = res.nextIdx;
+            if (res.endedBy === 'ELIF') {
+              curCond = stmts[cursor].cond;
+              curLine = stmts[cursor].lineNo;
+              cursor++;
+              continue;
+            }
+            if (res.endedBy === 'ELSE') {
+              curCond = null;
+              curLine = stmts[cursor].lineNo;
+              cursor++;
+              continue;
+            }
+            break;
+          }
+          body.push({ kind: 'IF_NODE', lineNo: s.lineNo, branches });
+          i = cursor;
+          continue;
+        }
+        if (s.kind === 'REPEAT') {
+          if (i + 1 < stmts.length && stmts[i + 1].kind === 'OUT' && isShorthandBlock(stmts, i + 1)) {
+            body.push({ ...s, body: [stmts[i + 1]] });
+            i += 2;
+            continue;
+          }
+          const res = buildBlock(stmts, i + 1, false);
+          body.push({ ...s, body: res.body });
+          i = res.nextIdx;
+          continue;
+        }
+        if (s.kind === 'WHILE') {
+          const res = buildBlock(stmts, i + 1, false);
+          body.push({ ...s, body: res.body });
+          i = res.nextIdx;
+          continue;
+        }
+        if (s.kind === 'FUNC') {
+          const res = buildBlock(stmts, i + 1, false);
+          body.push({ ...s, body: res.body });
+          i = res.nextIdx;
+          continue;
+        }
+        body.push(s);
+        i++;
+      }
+      return { body, nextIdx: i, endedBy: 'EOF' };
+    }
+
+    // Detects if an '=' right after IF/REPEAT is a shorthand single-line block without '끝'
+    function isShorthandBlock(stmts, outIdx) {
+      let depth = 0;
+      for (let k = outIdx + 1; k < stmts.length; k++) {
+        const t = stmts[k].kind;
+        if (t === 'END') return false;
+        if (t === 'ELSE' || t === 'ELIF') return true;
+        if (t === 'IF' || t === 'REPEAT' || t === 'WHILE' || t === 'FUNC') depth++;
+        if (depth === 0 && t !== 'OUT') return true;
+      }
+      return true;
+    }
+
+    let steps = 0;
+    const MAX_STEPS = 50000;
+
+    async function callFunction(name, args, funcs, callerEnv, lineNo) {
+      if (!(name in funcs)) {
+        throw new Error(`${lineNo}번째 줄: "${name}" 함수를 찾을 수 없어요.`);
+      }
+      const fn = funcs[name];
+      const localEnv = {};
+      // Copy global refs optionally or keep scoped
+      for (let i = 0; i < fn.params.length; i++) {
+        const pName = fn.params[i];
+        const v = args[i];
+        const inferred = Array.isArray(v) ? '목록' : typeof v === 'number' ? '수' : typeof v === 'boolean' ? '참거짓' : '글';
+        localEnv[pName] = { type: inferred, value: v };
+      }
+      const res = await execBlock(fn.body, localEnv, funcs);
+      return res.returned ? res.value : null;
+    }
+
+    async function execBlock(stmts, env, funcs) {
+      for (const s of stmts) {
+        if (stopRequested) return { returned: false, stopped: true };
+        if (++steps > MAX_STEPS) {
+          throw new Error('실행 횟수가 너무 많아요 (무한 반복 방지).');
+        }
+
+        if (s.kind === 'UNKNOWN') {
+          throw new Error(`${s.lineNo}번째 줄: 무슨 뜻인지 모르겠어요 → ${s.raw}`);
+        }
+
+        if (s.kind === 'VAR_DECL') {
+          const val = await evalValue(s.valueRaw, s.varType, env, funcs, s.lineNo);
+          env[s.name] = { type: s.varType, value: val };
+          renderVars(env);
+        } else if (s.kind === 'ASSIGN') {
+          if (!(s.name in env)) {
+            throw new Error(`${s.lineNo}번째 줄: "${s.name}" 변수가 없어요. 먼저 변수(...)로 선언해 주세요.`);
+          }
+          const val = await evalValue(s.valueRaw, env[s.name].type, env, funcs, s.lineNo);
+          env[s.name].value = val;
+          renderVars(env);
+        } else if (s.kind === 'OUT') {
+          const text = interpolateText(s.text, env, s.lineNo);
+          appendLog(text, 'log-out');
+        } else if (s.kind === 'CALC_OUT') {
+          const val = evalExpr(s.expr, env, s.lineNo);
+          appendLog(formatValue(val), 'log-calc');
+        } else if (s.kind === 'INPUT') {
+          const promptMsg = s.prompt ? interpolateText(s.prompt, env, s.lineNo) : `"${s.name}" 값 입력:`;
+          showInputBar(promptMsg);
+          const userVal = await new Promise((resolve) => {
+            pendingInputResolve = resolve;
+          });
+          setStatus('running', '실행 중...');
+          if (userVal === null || stopRequested) return { returned: false, stopped: true };
+          appendLog(`${promptMsg} ${userVal}`, 'log-in');
+          if (!(s.name in env)) {
+            env[s.name] = { type: '글', value: userVal };
+          } else if (env[s.name].type === '수') {
+            const num = Number(userVal);
+            if (isNaN(num) || userVal.trim() === '') {
+              throw new Error(`${s.lineNo}번째 줄: "${s.name}"은 숫자(수) 변수라서 숫자만 입력해야 해요!`);
+            }
+            env[s.name].value = num;
+          } else if (env[s.name].type === '참거짓') {
+            env[s.name].value = (userVal.trim() === '참' || userVal.trim() === 'true');
+          } else {
+            env[s.name].value = userVal;
+          }
+          renderVars(env);
+        } else if (s.kind === 'LIST_PUSH') {
+          const arr = lookupVar(env, s.name, s.lineNo);
+          if (!Array.isArray(arr)) throw new Error(`${s.lineNo}번째 줄: "${s.name}"은 목록이 아니에요.`);
+          const val = await evalValue(s.valueRaw, null, env, funcs, s.lineNo);
+          arr.push(val);
+          renderVars(env);
+        } else if (s.kind === 'LIST_DEL') {
+          const arr = lookupVar(env, s.name, s.lineNo);
+          if (!Array.isArray(arr)) throw new Error(`${s.lineNo}번째 줄: "${s.name}"은 목록이 아니에요.`);
+          const idx = Number(evalExpr(s.indexRaw, env, s.lineNo));
+          if (isNaN(idx) || idx < 0 || idx >= arr.length) {
+            throw new Error(`${s.lineNo}번째 줄: "${s.name}"의 ${idx}번 칸은 지울 수 없어요.`);
+          }
+          arr.splice(idx, 1);
+          renderVars(env);
+        } else if (s.kind === 'IF_NODE') {
+          for (const br of s.branches) {
+            if (br.cond === null || Boolean(evalExpr(br.cond, env, br.lineNo))) {
+              const res = await execBlock(br.body, env, funcs);
+              if (res.returned || res.stopped) return res;
+              break;
+            }
+          }
+        } else if (s.kind === 'REPEAT') {
+          const isVarRef = /^"([^"]+)"$/.test(s.target);
+          if (isVarRef) {
+            const name = s.target.slice(1, -1);
+            const targetVal = lookupVar(env, name, s.lineNo);
+            if (Array.isArray(targetVal)) {
+              for (const item of targetVal) {
+                if (s.iterVar) {
+                  const inferred = Array.isArray(item) ? '목록' : typeof item === 'number' ? '수' : typeof item === 'boolean' ? '참거짓' : '글';
+                  env[s.iterVar] = { type: inferred, value: item };
+                  renderVars(env);
+                }
+                const res = await execBlock(s.body, env, funcs);
+                if (res.returned || res.stopped) return res;
+              }
+              continue;
+            }
+          }
+          const count = Number(evalExpr(s.target, env, s.lineNo));
+          if (isNaN(count) || count < 0) {
+            throw new Error(`${s.lineNo}번째 줄: 반복 횟수는 0 이상의 숫자여야 해요.`);
+          }
+          for (let i = 1; i <= count; i++) {
+            if (s.iterVar) {
+              env[s.iterVar] = { type: '수', value: i };
+              renderVars(env);
+            }
+            const res = await execBlock(s.body, env, funcs);
+            if (res.returned || res.stopped) return res;
+          }
+        } else if (s.kind === 'WHILE') {
+          while (Boolean(evalExpr(s.cond, env, s.lineNo))) {
+            const res = await execBlock(s.body, env, funcs);
+            if (res.returned || res.stopped) return res;
+            // Yield occasionally so UI stays responsive
+            if (steps % 200 === 0) await new Promise(r => setTimeout(r, 0));
+          }
+        } else if (s.kind === 'FUNC') {
+          funcs[s.name] = { params: s.params, body: s.body };
+        } else if (s.kind === 'RETURN') {
+          const val = await evalValue(s.expr, null, env, funcs, s.lineNo);
+          return { returned: true, value: val };
+        } else if (s.kind === 'CALL') {
+          const argRaws = splitArgs(s.argsRaw);
+          const args = [];
+          for (const ar of argRaws) {
+            args.push(await evalValue(ar, null, env, funcs, s.lineNo));
+          }
+          await callFunction(s.name, args, funcs, env, s.lineNo);
+        }
+      }
+      return { returned: false };
+    }
+
+    async function runProgram() {
+      if (isRunning) return;
+      isRunning = true;
+      stopRequested = false;
+      steps = 0;
+      runBtn.disabled = true;
+      stopBtn.disabled = false;
+      hideInputBar();
+
+      // Switch to output tab
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelector('[data-tab="output"]').classList.add('active');
+      outputEl.classList.add('active');
+      outputEl.innerHTML = '';
+      varsEl.innerHTML = '<div class="empty-hint">아직 변수가 없어요.</div>';
+
+      setStatus('running', '실행 중...');
+      const env = {};
+      const funcs = {};
+
+      try {
+        const stmts = parseLines(codeEl.value);
+        renderParsePreview();
+        const tree = buildBlock(stmts, 0, false);
+        const result = await execBlock(tree.body, env, funcs);
+        if (result.stopped) {
+          appendLog('■ 실행을 중단했어요.', 'log-sys');
+          setStatus('', '중단됨');
+        } else {
+          appendLog('✓ 실행 완료', 'log-sys');
+          setStatus('', '완료');
+        }
+      } catch (err) {
+        appendLog('오류: ' + err.message, 'log-err');
+        setStatus('error', '오류 발생');
+      } finally {
+        hideInputBar();
+        isRunning = false;
+        runBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    }
+
+    runBtn.addEventListener('click', runProgram);
+
+    // Init
+    codeEl.value = PRESETS.cart;
+    updateLineNumbers();
+    runProgram();
+  </script>
+</body>
+</html>
